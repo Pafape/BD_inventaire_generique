@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Inventaire BD</title>
+  <meta name="theme-color" content="#1e293b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Inventaire BD" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --border: #475569;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #f59e0b;
+      --accent-hover: #d97706;
+      --danger: #ef4444;
+      --success: #10b981;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 80px;
+    }
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--surface-2);
+      padding: 12px 16px;
+    }
+    .header-inner {
+      max-width: 1100px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 1.2rem;
+    }
+    .brand img { width: 34px; height: 34px; border-radius: 8px; }
+    .container { max-width: 1100px; margin: 0 auto; padding: 16px; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--surface-2);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+    .stat-card .label { font-size: 0.78rem; color: var(--muted); }
+    .stat-card .val { font-size: 1.4rem; font-weight: 700; margin-top: 2px; color: var(--accent); }
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+      align-items: center;
+    }
+    input, select, textarea {
+      background: var(--surface);
+      border: 1px solid var(--surface-2);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--accent); }
+    .toolbar input[type="search"] { flex: 1; min-width: 180px; }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-weight: 600;
+      font-size: 0.9rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s, transform 0.05s;
+    }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #0f172a; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary { background: var(--surface-2); color: var(--text); }
+    .btn-secondary:hover { background: var(--border); }
+    .btn-success { background: var(--success); color: #06281e; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 6px 10px; font-size: 0.82rem; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 14px;
+    }
+    .list { display: flex; flex-direction: column; gap: 10px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--surface-2);
+      border-radius: var(--radius);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .list .card { flex-direction: row; align-items: center; }
+    .cover {
+      width: 100%;
+      height: 180px;
+      background: #0b1120;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--muted);
+      font-weight: 700;
+      font-size: 1.4rem;
+      overflow: hidden;
+    }
+    .list .cover { width: 72px; height: 96px; flex-shrink: 0; }
+    .cover img { width: 100%; height: 100%; object-fit: cover; }
+    .card-body { padding: 12px; flex: 1; display: flex; flex-direction: column; gap: 4px; }
+    .card-title { font-weight: 700; font-size: 1rem; line-height: 1.25; }
+    .card-sub { font-size: 0.85rem; color: var(--muted); }
+    .badges { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+    .badge {
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--surface-2);
+      color: var(--text);
+    }
+    .badge-accent { background: rgba(245, 158, 11, 0.2); color: var(--accent); }
+    .card-actions {
+      display: flex;
+      gap: 6px;
+      padding: 0 12px 12px;
+      justify-content: flex-end;
+    }
+    .list .card-actions { padding: 12px; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--surface);
+      border: 1px solid var(--surface-2);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 560px;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .modal h2 { font-size: 1.15rem; display: flex; justify-content: space-between; align-items: center; }
+    .form-row { display: flex; flex-direction: column; gap: 4px; }
+    .form-row label { font-size: 0.82rem; color: var(--muted); }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .isbn-bar { display: flex; gap: 6px; flex-wrap: wrap; }
+    .isbn-bar input { flex: 1; min-width: 150px; }
+    #reader { width: 100%; border-radius: 10px; overflow: hidden; background: #000; min-height: 180px; }
+    .search-results { display: flex; flex-direction: column; gap: 8px; max-height: 220px; overflow-y: auto; }
+    .res-item {
+      background: var(--bg);
+      border: 1px solid var(--surface-2);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      cursor: pointer;
+    }
+    .res-item:hover { border-color: var(--accent); }
+    .res-item img { width: 42px; height: 58px; object-fit: cover; border-radius: 4px; background: var(--surface-2); }
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--accent);
+      padding: 10px 16px;
+      border-radius: 999px;
+      z-index: 200;
+      font-size: 0.9rem;
+      display: none;
+      max-width: 92vw;
+      text-align: center;
+    }
+    .empty { text-align: center; padding: 48px 16px; color: var(--muted); }
+    .file-input-hidden { display: none; }
+    @media (max-width: 520px) {
+      .form-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div class="brand">
+        <img src="./icon.svg" alt="Inventaire BD" onerror="this.style.display='none'" />
+        <span>Inventaire BD</span>
+      </div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn-secondary btn-sm" id="btnScanner">📷 Scanner ISBN</button>
+        <button class="btn-primary btn-sm" id="btnAdd">+ Ajouter</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="stats" id="statsBar"></section>
+
+    <section class="toolbar">
+      <input type="search" id="searchInput" placeholder="Rechercher titre, série, auteur, ISBN..." />
+      <select id="filterSerie">
+        <option value="">Toutes les séries</option>
+      </select>
+      <select id="filterStatut">
+        <option value="">Tous statuts</option>
+        <option value="Possédée">Possédée</option>
+        <option value="Lue">Lue</option>
+        <option value="À lire">À lire</option>
+        <option value="Prêtée">Prêtée</option>
+        <option value="Liste d'envie">Liste d'envie</option>
+      </select>
+      <select id="sortBy">
+        <option value="recent">Plus récentes</option>
+        <option value="titre">Titre (A-Z)</option>
+        <option value="serie">Série / Tome</option>
+        <option value="auteur">Auteur</option>
+        <option value="annee">Année</option>
+      </select>
+      <button class="btn-secondary btn-sm" id="btnView">Vue liste</button>
+      <button class="btn-secondary btn-sm" id="btnExport">Export JSON</button>
+      <button class="btn-secondary btn-sm" id="btnImport">Import</button>
+      <input type="file" id="importFile" accept=".json,.csv" class="file-input-hidden" />
+    </section>
+
+    <section id="collectionContainer" class="grid"></section>
+  </main>
+
+  <!-- Modal Ajouter / Modifier -->
+  <div class="modal-backdrop" id="formModal">
+    <div class="modal">
+      <h2>
+        <span id="formTitle">Ajouter une BD</span>
+        <button class="btn-secondary btn-sm" onclick="closeModal('formModal')">✕</button>
+      </h2>
+
+      <div class="form-row">
+        <label>Recherche internet par ISBN (Open Library + Google Books) ou Titre</label>
+        <div class="isbn-bar">
+          <input type="text" id="lookupQuery" placeholder="ISBN (ex: 9782800143200) ou titre..." />
+          <button class="btn-primary btn-sm" id="btnLookup">Rechercher</button>
+          <button class="btn-secondary btn-sm" id="btnOpenScannerFromForm" title="Ouvrir le scanner caméra">📷</button>
+          <button class="btn-secondary btn-sm" id="btnPhotoFromForm" title="Choisir ou prendre une photo">🖼️ Photo / Album</button>
+        </div>
+        <!-- Sans capture="environment" : iOS propose Photothèque, Prendre une photo et Fichiers -->
+        <input type="file" id="photoBarcodeInput" accept="image/*" class="file-input-hidden" />
+      </div>
+
+      <div class="search-results" id="lookupResults"></div>
+
+      <input type="hidden" id="editId" />
+      <div class="form-grid">
+        <div class="form-row">
+          <label>Titre *</label>
+          <input type="text" id="fTitre" required />
+        </div>
+        <div class="form-row">
+          <label>Série</label>
+          <input type="text" id="fSerie" />
+        </div>
+        <div class="form-row">
+          <label>Tome</label>
+          <input type="text" id="fTome" placeholder="ex: 1" />
+        </div>
+        <div class="form-row">
+          <label>Auteur(s)</label>
+          <input type="text" id="fAuteur" />
+        </div>
+        <div class="form-row">
+          <label>Éditeur</label>
+          <input type="text" id="fEditeur" />
+        </div>
+        <div class="form-row">
+          <label>Année</label>
+          <input type="text" id="fAnnee" placeholder="ex: 2024" />
+        </div>
+        <div class="form-row">
+          <label>ISBN</label>
+          <input type="text" id="fIsbn" />
+        </div>
+        <div class="form-row">
+          <label>Statut</label>
+          <select id="fStatut">
+            <option value="Possédée">Possédée</option>
+            <option value="Lue">Lue</option>
+            <option value="À lire">À lire</option>
+            <option value="Prêtée">Prêtée</option>
+            <option value="Liste d'envie">Liste d'envie</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <label>URL de couverture</label>
+        <input type="url" id="fCover" placeholder="https://..." />
+      </div>
+      <div class="form-row">
+        <label>Notes</label>
+        <textarea id="fNotes" rows="2"></textarea>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:4px;">
+        <button class="btn-secondary" onclick="closeModal('formModal')">Annuler</button>
+        <button class="btn-primary" id="btnSave">Enregistrer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Scanner -->
+  <div class="modal-backdrop" id="scannerModal">
+    <div class="modal">
+      <h2>
+        <span>Scanner un code-barres ISBN</span>
+        <button class="btn-secondary btn-sm" id="btnCloseScanner">✕</button>
+      </h2>
+      <div id="reader"></div>
+      <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+        <button class="btn-primary btn-sm" id="btnStartCam">Démarrer caméra</button>
+        <button class="btn-success btn-sm" id="btnTriggerScan" style="display:none;">📸 Scanner maintenant</button>
+        <button class="btn-secondary btn-sm" id="btnScanPhoto">Choisir / Prendre une photo</button>
+      </div>
+      <p style="font-size:0.82rem; color:var(--muted); text-align:center;">
+        Avec la caméra active, le scan est automatique — vous pouvez aussi appuyer sur <strong>« Scanner maintenant »</strong> pour forcer l'analyse de l'image. Le bouton photo ouvre le choix entre l'album et l'appareil photo.
+      </p>
+    </div>
+  </div>
+
+  <!-- Modal Confirmation Suppression -->
+  <div class="modal-backdrop" id="confirmModal">
+    <div class="modal" style="max-width:380px;">
+      <h2>Confirmer la suppression</h2>
+      <p id="confirmText" style="color:var(--muted); font-size:0.95rem;"></p>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button class="btn-secondary" onclick="closeModal('confirmModal')">Annuler</button>
+        <button class="btn-danger" id="btnConfirmDelete">Supprimer</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const PRIMARY_KEY = 'inventaire_bd_collection';
+    const LEGACY_KEYS = ['bds', 'bd_inventory', 'inventaireBD', 'inventaire_bd', 'comics', 'collection_bd'];
+    let collection = [];
+    let viewMode = 'grid';
+    let html5QrCode = null;
+    let pendingDeleteId = null;
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.style.display = 'block';
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => { t.style.display = 'none'; }, 3500);
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    function normalizeItem(obj) {
+      return {
+        id: obj.id || Date.now().toString() + Math.random().toString(36).slice(2, 6),
+        titre: obj.titre || obj.title || obj.nom || 'Sans titre',
+        serie: obj.serie || obj.series || '',
+        tome: obj.tome || obj.volume || '',
+        auteur: obj.auteur || obj.author || (Array.isArray(obj.authors) ? obj.authors.join(', ') : ''),
+        editeur: obj.editeur || obj.publisher || '',
+        annee: obj.annee || obj.year || '',
+        isbn: String(obj.isbn || '').replace(/[^0-9Xx]/g, ''),
+        statut: obj.statut || obj.status || 'Possédée',
+        cover: obj.cover || obj.couverture || obj.image || '',
+        notes: obj.notes || obj.commentaire || '',
+        createdAt: obj.createdAt || Date.now()
+      };
+    }
+
+    function loadCollection() {
+      let raw = localStorage.getItem(PRIMARY_KEY);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            collection = parsed.map(normalizeItem);
+            return;
+          }
+        } catch (e) {}
+      }
+      for (const k of LEGACY_KEYS) {
+        const legacy = localStorage.getItem(k);
+        if (legacy) {
+          try {
+            const parsed = JSON.parse(legacy);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              collection = parsed.map(normalizeItem);
+              saveCollection();
+              showToast(`Données existantes récupérées (${collection.length} BD)`);
+              return;
+            }
+          } catch (e) {}
+        }
+      }
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k === PRIMARY_KEY) continue;
+        try {
+          const val = JSON.parse(localStorage.getItem(k));
+          if (Array.isArray(val) && val.length > 0 && val[0] && (val[0].titre || val[0].title || val[0].isbn)) {
+            collection = val.map(normalizeItem);
+            saveCollection();
+            showToast(`Collection récupérée depuis "${k}" (${collection.length} BD)`);
+            return;
+          }
+        } catch (e) {}
+      }
+    }
+
+    function saveCollection() {
+      localStorage.setItem(PRIMARY_KEY, JSON.stringify(collection));
+    }
+
+    function updateSerieFilterOptions() {
+      const sel = document.getElementById('filterSerie');
+      const current = sel.value;
+      const series = [...new Set(collection.map(b => (b.serie || '').trim()).filter(Boolean))]
+        .sort((a, b) => a.localeCompare(b, 'fr'));
+      sel.innerHTML = `<option value="">Toutes les séries</option>` +
+        series.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`).join('');
+      if (series.includes(current)) {
+        sel.value = current;
+      } else {
+        sel.value = '';
+      }
+    }
+
+    function renderStats() {
+      const total = collection.length;
+      const lues = collection.filter(b => b.statut === 'Lue').length;
+      const aLire = collection.filter(b => b.statut === 'À lire').length;
+      const series = new Set(collection.map(b => b.serie).filter(Boolean)).size;
+      document.getElementById('statsBar').innerHTML = `
+        <div class="stat-card"><div class="label">Total BD</div><div class="val">${total}</div></div>
+        <div class="stat-card"><div class="label">Séries</div><div class="val">${series}</div></div>
+        <div class="stat-card"><div class="label">Lues</div><div class="val">${lues}</div></div>
+        <div class="stat-card"><div class="label">À lire</div><div class="val">${aLire}</div></div>
+      `;
+    }
+
+    function renderCollection() {
+      renderStats();
+      updateSerieFilterOptions();
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const serie = document.getElementById('filterSerie').value;
+      const statut = document.getElementById('filterStatut').value;
+      const sortBy = document.getElementById('sortBy').value;
+
+      let items = collection.filter(b => {
+        if (serie && (b.serie || '').trim() !== serie) return false;
+        if (statut && b.statut !== statut) return false;
+        if (!q) return true;
+        return [b.titre, b.serie, b.auteur, b.editeur, b.isbn].some(v => (v || '').toLowerCase().includes(q));
+      });
+
+      items.sort((a, b) => {
+        if (sortBy === 'titre') return (a.titre || '').localeCompare(b.titre || '');
+        if (sortBy === 'auteur') return (a.auteur || '').localeCompare(b.auteur || '');
+        if (sortBy === 'annee') return (b.annee || '').localeCompare(a.annee || '');
+        if (sortBy === 'serie') {
+          const s = (a.serie || a.titre || '').localeCompare(b.serie || b.titre || '');
+          if (s !== 0) return s;
+          return (parseInt(a.tome, 10) || 0) - (parseInt(b.tome, 10) || 0);
+        }
+        return (b.createdAt || 0) - (a.createdAt || 0);
+      });
+
+      const container = document.getElementById('collectionContainer');
+      container.className = viewMode === 'grid' ? 'grid' : 'list';
+
+      if (items.length === 0) {
+        container.innerHTML = `<div class="empty" style="grid-column:1/-1;">Aucune BD trouvée. Utilisez « + Ajouter » ou « 📷 Scanner ISBN ».</div>`;
+        return;
+      }
+
+      container.innerHTML = items.map(b => `
+        <article class="card">
+          <div class="cover">
+            ${b.cover ? `<img src="${b.cover}" alt="${escapeHtml(b.titre)}" loading="lazy" onerror="this.remove()" />` : 'BD'}
+          </div>
+          <div class="card-body">
+            <div class="card-title">${escapeHtml(b.titre)}${b.tome ? ` — T.${escapeHtml(b.tome)}` : ''}</div>
+            ${b.serie ? `<div class="card-sub">${escapeHtml(b.serie)}</div>` : ''}
+            ${b.auteur ? `<div class="card-sub">${escapeHtml(b.auteur)}</div>` : ''}
+            <div class="badges">
+              <span class="badge badge-accent">${escapeHtml(b.statut)}</span>
+              ${b.annee ? `<span class="badge">${escapeHtml(b.annee)}</span>` : ''}
+              ${b.isbn ? `<span class="badge">${escapeHtml(b.isbn)}</span>` : ''}
+            </div>
+          </div>
+          <div class="card-actions">
+            <button class="btn-secondary btn-sm" onclick="editItem('${b.id}')">Modifier</button>
+            <button class="btn-danger btn-sm" onclick="askDelete('${b.id}', '${escapeJs(b.titre)}')">✕</button>
+          </div>
+        </article>
+      `).join('');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+    function escapeJs(str) {
+      return String(str || '').replace(/['"\\]/g, '');
+    }
+
+    function openAddForm(prefillIsbn = '') {
+      document.getElementById('editId').value = '';
+      document.getElementById('formTitle').textContent = 'Ajouter une BD';
+      ['fTitre','fSerie','fTome','fAuteur','fEditeur','fAnnee','fIsbn','fCover','fNotes','lookupQuery'].forEach(id => {
+        document.getElementById(id).value = '';
+      });
+      document.getElementById('fStatut').value = 'Possédée';
+      document.getElementById('lookupResults').innerHTML = '';
+      if (prefillIsbn) {
+        document.getElementById('lookupQuery').value = prefillIsbn;
+        document.getElementById('fIsbn').value = prefillIsbn;
+      }
+      openModal('formModal');
+      if (prefillIsbn) lookupOnline(prefillIsbn);
+    }
+
+    window.editItem = function(id) {
+      const b = collection.find(x => x.id === id);
+      if (!b) return;
+      document.getElementById('editId').value = b.id;
+      document.getElementById('formTitle').textContent = 'Modifier la BD';
+      document.getElementById('fTitre').value = b.titre || '';
+      document.getElementById('fSerie').value = b.serie || '';
+      document.getElementById('fTome').value = b.tome || '';
+      document.getElementById('fAuteur').value = b.auteur || '';
+      document.getElementById('fEditeur').value = b.editeur || '';
+      document.getElementById('fAnnee').value = b.annee || '';
+      document.getElementById('fIsbn').value = b.isbn || '';
+      document.getElementById('fStatut').value = b.statut || 'Possédée';
+      document.getElementById('fCover').value = b.cover || '';
+      document.getElementById('fNotes').value = b.notes || '';
+      document.getElementById('lookupResults').innerHTML = '';
+      openModal('formModal');
+    };
+
+    window.askDelete = function(id, titre) {
+      pendingDeleteId = id;
+      document.getElementById('confirmText').textContent = `Supprimer « ${titre} » de votre collection ?`;
+      openModal('confirmModal');
+    };
+
+    document.getElementById('btnConfirmDelete').addEventListener('click', () => {
+      if (pendingDeleteId) {
+        collection = collection.filter(x => x.id !== pendingDeleteId);
+        saveCollection();
+        renderCollection();
+        showToast('BD supprimée');
+      }
+      pendingDeleteId = null;
+      closeModal('confirmModal');
+    });
+
+    document.getElementById('btnSave').addEventListener('click', () => {
+      const titre = document.getElementById('fTitre').value.trim();
+      if (!titre) { showToast('Le titre est obligatoire'); return; }
+      const id = document.getElementById('editId').value;
+      const item = normalizeItem({
+        id: id || undefined,
+        titre,
+        serie: document.getElementById('fSerie').value.trim(),
+        tome: document.getElementById('fTome').value.trim(),
+        auteur: document.getElementById('fAuteur').value.trim(),
+        editeur: document.getElementById('fEditeur').value.trim(),
+        annee: document.getElementById('fAnnee').value.trim(),
+        isbn: document.getElementById('fIsbn').value.trim(),
+        statut: document.getElementById('fStatut').value,
+        cover: document.getElementById('fCover').value.trim(),
+        notes: document.getElementById('fNotes').value.trim(),
+        createdAt: id ? (collection.find(x => x.id === id)?.createdAt || Date.now()) : Date.now()
+      });
+      if (id) {
+        const idx = collection.findIndex(x => x.id === id);
+        if (idx !== -1) collection[idx] = item;
+        showToast('BD mise à jour');
+      } else {
+        collection.unshift(item);
+        showToast('BD ajoutée à la collection');
+      }
+      saveCollection();
+      renderCollection();
+      closeModal('formModal');
+    });
+
+    // Recherche multi-sources Open Library + Google Books
+    async function lookupOnline(rawQuery) {
+      const q = (rawQuery || '').trim();
+      if (!q) return;
+      const resultsEl = document.getElementById('lookupResults');
+      resultsEl.innerHTML = '<div style="color:var(--muted); font-size:0.85rem;">Recherche sur Open Library et Google Books...</div>';
+
+      const cleanIsbn = q.replace(/[^0-9Xx]/g, '');
+      const isIsbn = cleanIsbn.length === 10 || cleanIsbn.length === 13;
+
+      const gbUrl = isIsbn
+        ? `https://www.googleapis.com/books/v1/volumes?q=isbn:${cleanIsbn}`
+        : `https://www.googleapis.com/books/v1/volumes?q=${encodeURIComponent(q)}&maxResults=6`;
+
+      const olUrl = isIsbn
+        ? `https://openlibrary.org/api/books?bibkeys=ISBN:${cleanIsbn}&format=json&jscmd=data`
+        : `https://openlibrary.org/search.json?q=${encodeURIComponent(q)}&limit=6`;
+
+      const found = [];
+
+      const [gbRes, olRes] = await Promise.allSettled([
+        fetch(gbUrl).then(r => r.json()),
+        fetch(olUrl).then(r => r.json())
+      ]);
+
+      if (gbRes.status === 'fulfilled' && gbRes.value && Array.isArray(gbRes.value.items)) {
+        gbRes.value.items.forEach(item => {
+          const info = item.volumeInfo || {};
+          const ids = info.industryIdentifiers || [];
+          const isbn13 = ids.find(x => x.type === 'ISBN_13')?.identifier || ids[0]?.identifier || (isIsbn ? cleanIsbn : '');
+          found.push({
+            source: 'Google Books',
+            titre: info.title || '',
+            auteur: (info.authors || []).join(', '),
+            editeur: info.publisher || '',
+            annee: (info.publishedDate || '').slice(0, 4),
+            isbn: isbn13,
+            cover: (info.imageLinks?.thumbnail || '').replace('http://', 'https://')
+          });
+        });
+      }
+
+      if (olRes.status === 'fulfilled' && olRes.value) {
+        if (isIsbn) {
+          const data = olRes.value[`ISBN:${cleanIsbn}`];
+          if (data) {
+            found.push({
+              source: 'Open Library',
+              titre: data.title || '',
+              auteur: (data.authors || []).map(a => a.name).join(', '),
+              editeur: (data.publishers || []).map(p => p.name).join(', '),
+              annee: (data.publish_date || '').match(/\d{4}/)?.[0] || '',
+              isbn: cleanIsbn,
+              cover: data.cover?.medium || data.cover?.large || ''
+            });
+          }
+        } else if (Array.isArray(olRes.value.docs)) {
+          olRes.value.docs.forEach(doc => {
+            found.push({
+              source: 'Open Library',
+              titre: doc.title || '',
+              auteur: (doc.author_name || []).join(', '),
+              editeur: (doc.publisher || [])[0] || '',
+              annee: doc.first_publish_year ? String(doc.first_publish_year) : '',
+              isbn: (doc.isbn || [])[0] || '',
+              cover: doc.cover_i ? `https://covers.openlibrary.org/b/id/${doc.cover_i}-M.jpg` : ''
+            });
+          });
+        }
+      }
+
+      if (found.length === 0) {
+        resultsEl.innerHTML = '<div style="color:var(--muted); font-size:0.85rem;">Aucun résultat trouvé. Vous pouvez saisir les infos manuellement.</div>';
+        return;
+      }
+
+      resultsEl.innerHTML = '';
+      found.forEach(r => {
+        const div = document.createElement('div');
+        div.className = 'res-item';
+        div.innerHTML = `
+          ${r.cover ? `<img src="${r.cover}" alt="" />` : '<div style="width:42px;height:58px;background:var(--surface-2);border-radius:4px;"></div>'}
+          <div style="flex:1; min-width:0;">
+            <div style="font-weight:700; font-size:0.9rem;">${escapeHtml(r.titre)}</div>
+            <div style="font-size:0.8rem; color:var(--muted);">${escapeHtml(r.auteur || 'Auteur inconnu')} ${r.annee ? `(${escapeHtml(r.annee)})` : ''}</div>
+            <span class="badge badge-accent" style="margin-top:2px; display:inline-block;">${escapeHtml(r.source)}</span>
+          </div>
+        `;
+        div.addEventListener('click', () => {
+          document.getElementById('fTitre').value = r.titre || '';
+          document.getElementById('fAuteur').value = r.auteur || '';
+          document.getElementById('fEditeur').value = r.editeur || '';
+          document.getElementById('fAnnee').value = r.annee || '';
+          document.getElementById('fIsbn').value = r.isbn || '';
+          document.getElementById('fCover').value = r.cover || '';
+          showToast(`Fiche pré-remplie depuis ${r.source}`);
+        });
+        resultsEl.appendChild(div);
+      });
+    }
+
+    // Scanner caméra & photo + bouton de déclenchement manuel
+    function handleScannedIsbn(decodedText) {
+      showToast(`ISBN détecté : ${decodedText}`);
+      closeModal('scannerModal');
+      if (!document.getElementById('formModal').classList.contains('open')) {
+        openAddForm(decodedText);
+      } else {
+        document.getElementById('lookupQuery').value = decodedText;
+        document.getElementById('fIsbn').value = decodedText;
+        lookupOnline(decodedText);
+      }
+    }
+
+    async function stopScanner() {
+      document.getElementById('btnTriggerScan').style.display = 'none';
+      if (html5QrCode) {
+        try {
+          if (html5QrCode.isScanning) await html5QrCode.stop();
+          await html5QrCode.clear();
+        } catch (e) {}
+        html5QrCode = null;
+      }
+    }
+
+    async function startCameraScanner() {
+      if (typeof Html5Qrcode === 'undefined') {
+        showToast('Module scanner indisponible hors ligne');
+        return;
+      }
+      await stopScanner();
+      html5QrCode = new Html5Qrcode('reader');
+      try {
+        await html5QrCode.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: { width: 260, height: 150 } },
+          async (decodedText) => {
+            await stopScanner();
+            handleScannedIsbn(decodedText);
+          },
+          () => {}
+        );
+        document.getElementById('btnTriggerScan').style.display = 'inline-flex';
+      } catch (err) {
+        showToast('Impossible d’accéder à la caméra. Utilisez le bouton Photo.');
+      }
+    }
+
+    async function triggerManualScan() {
+      const video = document.querySelector('#reader video');
+      if (!video || !video.videoWidth || !video.videoHeight) {
+        showToast('La caméra n’est pas encore prête.');
+        return;
+      }
+      const btn = document.getElementById('btnTriggerScan');
+      btn.disabled = true;
+      showToast('Analyse de l’image...');
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.95));
+        if (!blob) throw new Error('capture_failed');
+        const file = new File([blob], 'capture.jpg', { type: 'image/jpeg' });
+
+        // Tentative 1 : BarcodeDetector natif si disponible
+        if ('BarcodeDetector' in window) {
+          try {
+            const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a'] });
+            const codes = await detector.detect(canvas);
+            if (codes && codes.length > 0 && codes[0].rawValue) {
+              await stopScanner();
+              handleScannedIsbn(codes[0].rawValue);
+              return;
+            }
+          } catch (e) {}
+        }
+
+        // Tentative 2 : html5-qrcode sur la capture
+        const tempScanner = new Html5Qrcode('reader-temp-capture');
+        try {
+          const decodedText = await tempScanner.scanFile(file, false);
+          await stopScanner();
+          handleScannedIsbn(decodedText);
+        } finally {
+          try { tempScanner.clear(); } catch (e) {}
+        }
+      } catch (err) {
+        showToast('Code-barres non détecté sur cette image. Rapprochez et réessayez.');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function scanFromFile(file) {
+      if (!file) return;
+      if (typeof Html5Qrcode === 'undefined') {
+        showToast('Module scanner indisponible hors ligne');
+        return;
+      }
+      showToast('Analyse de la photo...');
+      // Tentative 1 : BarcodeDetector natif si disponible
+      if ('BarcodeDetector' in window) {
+        try {
+          const bitmap = await createImageBitmap(file);
+          const detector = new BarcodeDetector({ formats: ['ean_13', 'ean_8', 'upc_a'] });
+          const codes = await detector.detect(bitmap);
+          if (codes && codes.length > 0 && codes[0].rawValue) {
+            handleScannedIsbn(codes[0].rawValue);
+            return;
+          }
+        } catch (e) {}
+      }
+      // Tentative 2 : html5-qrcode
+      const tempScanner = new Html5Qrcode('reader-temp-capture');
+      try {
+        const decodedText = await tempScanner.scanFile(file, true);
+        handleScannedIsbn(decodedText);
+      } catch (err) {
+        showToast('Code-barres non détecté sur cette photo. Essayez plus près et bien éclairé.');
+      } finally {
+        try { tempScanner.clear(); } catch (e) {}
+      }
+    }
+
+    // Events
+    document.getElementById('btnAdd').addEventListener('click', () => openAddForm());
+    document.getElementById('btnScanner').addEventListener('click', () => openModal('scannerModal'));
+    document.getElementById('btnOpenScannerFromForm').addEventListener('click', () => openModal('scannerModal'));
+    document.getElementById('btnCloseScanner').addEventListener('click', async () => { await stopScanner(); closeModal('scannerModal'); });
+    document.getElementById('btnStartCam').addEventListener('click', startCameraScanner);
+    document.getElementById('btnTriggerScan').addEventListener('click', triggerManualScan);
+    document.getElementById('btnScanPhoto').addEventListener('click', () => document.getElementById('photoBarcodeInput').click());
+    document.getElementById('btnPhotoFromForm').addEventListener('click', () => document.getElementById('photoBarcodeInput').click());
+    document.getElementById('photoBarcodeInput').addEventListener('change', (e) => {
+      if (e.target.files[0]) scanFromFile(e.target.files[0]);
+      e.target.value = '';
+    });
+    document.getElementById('btnLookup').addEventListener('click', () => lookupOnline(document.getElementById('lookupQuery').value));
+    document.getElementById('searchInput').addEventListener('input', renderCollection);
+    document.getElementById('filterSerie').addEventListener('change', renderCollection);
+    document.getElementById('filterStatut').addEventListener('change', renderCollection);
+    document.getElementById('sortBy').addEventListener('change', renderCollection);
+    document.getElementById('btnView').addEventListener('click', (e) => {
+      viewMode = viewMode === 'grid' ? 'list' : 'grid';
+      e.target.textContent = viewMode === 'grid' ? 'Vue liste' : 'Vue grille';
+      renderCollection();
+    });
+
+    document.getElementById('btnExport').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(collection, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `inventaire-bd-${new Date().toISOString().slice(0,10)}.json`;
+      a.click();
+      showToast('Export JSON téléchargé');
+    });
+
+    document.getElementById('btnImport').addEventListener('click', () => document.getElementById('importFile').click());
+    document.getElementById('importFile').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (Array.isArray(parsed)) {
+            const added = parsed.map(normalizeItem);
+            collection = [...added, ...collection];
+            saveCollection();
+            renderCollection();
+            showToast(`${added.length} BD importées`);
+          } else {
+            showToast('Format JSON invalide');
+          }
+        } catch (err) {
+          showToast('Impossible de lire le fichier JSON');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    // Init
+    loadCollection();
+    renderCollection();
+  </script>
+  <div id="reader-temp-capture" style="display:none;"></div>
+</body>
+</html>
